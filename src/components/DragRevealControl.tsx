@@ -41,6 +41,7 @@ export function DragRevealControl({email}:DragRevealControlProps){
  };
  const revealStyle={
   '--reveal-progress':progress,
+  '--reveal-progress-percent':`${progress*100}%`,
   '--reveal-hide':`${(1-progress)*100}%`,
   '--reveal-position':`${(1-progress)*100}%`
  } as CSSProperties;

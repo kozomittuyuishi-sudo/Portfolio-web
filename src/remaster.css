@@ -139,7 +139,7 @@ body{
 }
 .reveal-rail:focus-visible{outline:1px solid var(--silver);outline-offset:8px;border-radius:5px}
 .reveal-rail-fill{
-  position:absolute;left:0;top:0;bottom:0;width:var(--reveal-progress);
+  position:absolute;left:0;top:0;bottom:0;width:var(--reveal-progress-percent);
   background:linear-gradient(90deg,var(--lavender),var(--mauve),var(--sage));
   border-radius:999px;opacity:.72;pointer-events:none;
 }
