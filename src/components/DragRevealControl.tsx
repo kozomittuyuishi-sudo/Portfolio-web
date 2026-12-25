@@ -51,7 +51,7 @@ export function DragRevealControl({email}:DragRevealControlProps){
   <div className="reveal-track">
    <div ref={railRef} className="reveal-rail" role="slider" tabIndex={0} aria-label="Reveal hero actions" aria-controls="hero-actions" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)} aria-valuetext={`${Math.round(progress*100)} percent revealed`} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onKeyDown={handleKeyDown}>
     <span className="reveal-rail-fill"/>
-    <button className="reveal-knob" type="button" tabIndex={-1} aria-hidden="true"><span/></button>
+    <span className="reveal-knob" aria-hidden="true"><span/></span>
    </div>
   </div>
   <div id="hero-actions" className={interactive?'hero-actions is-interactive':'hero-actions'} aria-hidden={!interactive}>

@@ -10,7 +10,7 @@ function TickerRun({email}:{email:string}){
 export function PortfolioTicker({email}:PortfolioTickerProps){
  const reduced=useReducedMotion();
  const label=[email,...secondaryMessages].join(' · ');
- return <div className="portfolio-ticker" aria-label={`Contact information: ${label}`}>
+ return <div className="portfolio-ticker" role="group" aria-label={`Contact information: ${label}`}>
   {reduced?<div className="ticker-static"><TickerRun email={email}/></div>:<div className="ticker-track"><div className="ticker-run"><TickerRun email={email}/></div><div className="ticker-run" aria-hidden="true"><TickerRun email={email}/></div></div>}
  </div>;
 }
