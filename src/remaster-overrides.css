@@ -1,12 +1,12 @@
-/* Final art-direction correction: palette belongs to interface elements, not the page backdrop. */
+/* Final art-direction correction: keep page backgrounds near-black; use the palette on UI elements. */
 body{background:#0D0D0F;color:var(--pearl)}
 .hero{background:radial-gradient(ellipse at 79% 48%,rgba(255,255,255,.035),transparent 40%),linear-gradient(120deg,#0B0C0E 0%,#101014 58%,#0B0D0E 100%)}
 .hero-atmosphere{background:radial-gradient(ellipse at 76% 25%,rgba(232,229,223,.035),transparent 34%),radial-gradient(ellipse at 88% 73%,rgba(174,185,195,.025),transparent 36%);filter:blur(16px)}
-.about-section,.experience-section{background:linear-gradient(120deg,rgba(41,68,66,.075),transparent 55%),#111214}
-.work-section{background:linear-gradient(120deg,rgba(83,103,124,.07),transparent 56%),#0F1012}
-.feature-band{background:linear-gradient(112deg,rgba(73,48,63,.27),rgba(69,65,92,.20) 51%,rgba(41,68,66,.16))}
-.skills-section{background:linear-gradient(130deg,rgba(69,65,92,.075),rgba(80,65,59,.05) 48%,rgba(41,68,66,.06)),#0F1012}
-.contact-section{background:linear-gradient(120deg,#111012 0%,#111116 52%,#0E1110 100%)}
-.contact-wash{background:radial-gradient(circle,rgba(174,185,195,.045),transparent 68%)}
+.about-section,.experience-section{background:#111214}
+.work-section{background:#0F1012}
+.feature-band{background:#171519}
+.skills-section{background:#0F1012}
+.contact-section{background:#111113}
+.contact-wash{background:radial-gradient(circle,rgba(174,185,195,.035),transparent 68%)}
 /* The reveal progress properties inherit from DragRevealControl's wrapper. */
 .hero-interaction .hero-actions{--reveal-progress:inherit;--reveal-hide:inherit}
