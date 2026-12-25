@@ -31,8 +31,10 @@ Import the GitHub repository into Vercel. Framework preset: Vite; build command:
 
 React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, React Router and Lucide React. Custom CSS provides the responsive art direction; Tailwind is configured for extension.
 
-## Midnight Obsidian visuals
+## Ethereal Nocturne remaster
 
-The signature uses the lightweight Italianno script, selected to match the connected, fine-stroke calligraphy in the supplied reference. Its font link is in `index.html`; Ballet or Pinyon Script can be evaluated there as alternatives.
+The current remaster branch introduces a five-family colour system (Nocturnal Pearl, Velvet Nocturne, Astral Lavender, Abyssal Jade and Smoked Mocha), a per-letter expressive hero wordmark, a pointer- and keyboard-accessible drag-to-reveal hero action control, a persistent four-destination bottom navigation, and a page-end contact ticker.
 
-`src/components/HeroVideoBackground.tsx` provides a layered architectural fallback and optional muted video. No suitable video or poster asset was present during this update, so neither is loaded. To add approved media, place `hero-background.mp4` in `public/videos/` and `hero-poster.jpg` in `public/images/`, then set their URLs in `src/data/heroMedia.ts`. The component keeps its fallback when media is missing, fails, is viewed on a touch device, or reduced motion is enabled.
+The hero background is CSS colour atmosphere and texture only; no wallpaper or background video is used in the remastered home page. The former `HeroVideoBackground` component and media files remain in the repository but are not mounted by the remastered hero.
+
+The name wordmark uses Google Fonts families including Jim Nightshade, Sansita Swashed, Felipa, Carattere, Ruthie and Allison, with Bodoni Moda as a high-contrast Mazius-inspired fallback. Mazius Display itself can be self-hosted later if its preferred font files are added to `public/fonts/`.
