@@ -94,14 +94,16 @@ body{
 .hero-desc span{color:var(--mauve)}
 .hero-signature{font-family:inherit;text-shadow:none}
 .hero-lettermark{
-  display:flex;flex-wrap:wrap;align-items:baseline;
-  max-width:780px;gap:0 .012em;
+  display:flex;flex-wrap:nowrap;align-items:baseline;
+  width:max-content;max-width:none;gap:0 .012em;
   margin:24px 0 11px;
   color:var(--pearl);
-  font-size:clamp(37px,5.2vw,76px);
+  font-size:clamp(32px,3.8vw,52px);
   line-height:.96;
   letter-spacing:0;
   text-transform:uppercase;
+  font-weight:400;
+  font-synthesis:none;
 }
 .name-glyph{
   display:inline-block;
@@ -110,12 +112,14 @@ body{
   line-height:.98;
   letter-spacing:-.055em;
   text-shadow:0 2px 18px rgba(232,229,223,.09);
+  font-weight:400;
+  font-synthesis:none;
   transform-origin:50% 80%;
 }
 .name-space{display:inline-block;width:.25em}
-.glyph-1{font-family:'Mazius Display','Bodoni Moda',serif;font-style:italic;font-weight:500;transform:rotate(-2deg)}
+.glyph-1{font-family:'Mazius Display','Bodoni Moda',serif;font-style:italic;font-weight:400;transform:rotate(-2deg)}
 .glyph-2{font-family:'Jim Nightshade',cursive;font-style:normal;font-weight:400;font-size:1.06em;transform:translateY(.035em) rotate(-1deg)}
-.glyph-3{font-family:'Sansita Swashed',cursive;font-weight:500;font-size:1.02em;transform:rotate(1deg)}
+.glyph-3{font-family:'Sansita Swashed',cursive;font-weight:400;font-size:1.02em;transform:rotate(1deg)}
 .glyph-4{font-family:'Felipa',cursive;font-weight:400;font-size:1.07em;transform:translateY(.04em)}
 .glyph-5{font-family:'Carattere',cursive;font-weight:400;font-size:1.10em;transform:translateY(.045em) rotate(1deg)}
 .glyph-6{font-family:'Ruthie',cursive;font-weight:400;font-size:1.03em;transform:translateY(-.015em)}
@@ -254,7 +258,7 @@ body{
 @media(max-width:900px){
   .hero{padding-left:8%;padding-right:8%}
   .hero-art{right:-5%;opacity:.62}
-  .hero-lettermark{max-width:640px;font-size:clamp(35px,6.2vw,65px)}
+  .hero-lettermark{max-width:none;font-size:clamp(27px,4.6vw,42px)}
   .section,.contact-section{padding-left:8%;padding-right:8%}
 }
 @media(max-width:700px){
@@ -263,7 +267,7 @@ body{
   .topbar-note{display:none}
   .hero{min-height:calc(94svh - 66px);padding:76px 7% 150px;align-items:flex-start}
   .hero h1{font-size:clamp(58px,14vw,84px);margin-top:27px}
-  .hero-lettermark{font-size:clamp(37px,9.5vw,57px);max-width:100%;gap:0 .005em;margin-top:24px}
+  .hero-lettermark{font-size:clamp(24px,6.8vw,38px);max-width:none;gap:0 .005em;margin-top:24px}
   .hero-art{width:280px;height:280px;right:-24%;top:65%;opacity:.30}
   .hero-interaction{max-width:100%;margin-top:24px}
   .reveal-instructions{font-size:6px;letter-spacing:.11em}
@@ -282,7 +286,7 @@ body{
   .case-page{padding-bottom:75px}
 }
 @media(max-width:390px){
-  .hero-lettermark{font-size:34px;letter-spacing:-.02em}
+  .hero-lettermark{font-size:24px;letter-spacing:-.02em}
   .dock-index{display:none}
   .dock-link{font-size:8px}
 }
