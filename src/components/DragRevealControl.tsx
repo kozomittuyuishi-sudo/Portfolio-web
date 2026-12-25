@@ -2,6 +2,12 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerE
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 
 type DragRevealControlProps={email:string};
+type RevealStyle=CSSProperties & {
+ '--reveal-progress':number;
+ '--reveal-progress-percent':string;
+ '--reveal-hide':string;
+ '--reveal-position':string;
+};
 
 export function DragRevealControl({email}:DragRevealControlProps){
  const railRef=useRef<HTMLDivElement>(null);
@@ -44,7 +50,7 @@ export function DragRevealControl({email}:DragRevealControlProps){
   '--reveal-progress-percent':`${progress*100}%`,
   '--reveal-hide':`${(1-progress)*100}%`,
   '--reveal-position':`${(1-progress)*100}%`
- } as CSSProperties;
+ } as RevealStyle;
  const interactive=progress>=.94;
 
  return <div className="hero-interaction" style={revealStyle}>

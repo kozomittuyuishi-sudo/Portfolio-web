@@ -37,4 +37,4 @@ The current remaster branch introduces a five-family colour system (Nocturnal Pe
 
 The hero background is CSS colour atmosphere and texture only; no wallpaper or background video is used in the remastered home page. The former `HeroVideoBackground` component and media files remain in the repository but are not mounted by the remastered hero.
 
-The name wordmark uses Google Fonts families including Jim Nightshade, Sansita Swashed, Felipa, Carattere, Ruthie and Allison, with Bodoni Moda as a high-contrast Mazius-inspired fallback. Mazius Display itself can be self-hosted later if its preferred font files are added to `public/fonts/`.
+The name wordmark uses individually styled glyphs with Mazius Display, Jim Nightshade, Sansita Swashed, Felipa, Carattere, Ruthie and Allison. Mazius Display Regular and Extra Italic WOFF2 files are self-hosted in `public/fonts/`; the original SIL Open Font License is included alongside them.
