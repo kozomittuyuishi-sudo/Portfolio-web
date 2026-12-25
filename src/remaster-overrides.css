@@ -1,6 +1,6 @@
 /* Final art-direction correction: keep page backgrounds near-black; use the palette on UI elements. */
-body{background:#0D0D0F;color:var(--pearl)}
-.hero{background:radial-gradient(ellipse at 79% 48%,rgba(255,255,255,.035),transparent 40%),linear-gradient(120deg,#0B0C0E 0%,#101014 58%,#0B0D0E 100%)}
+body{background:var(--night);color:var(--pearl)}
+.hero{background:radial-gradient(ellipse at 79% 48%,rgba(255,255,255,.035),transparent 40%),linear-gradient(120deg,var(--hero-shadow) 0%,#111216 58%,#141217 100%)}
 .hero-atmosphere{background:radial-gradient(ellipse at 76% 25%,rgba(232,229,223,.035),transparent 34%),radial-gradient(ellipse at 88% 73%,rgba(174,185,195,.025),transparent 36%);filter:blur(16px)}
 .about-section,.experience-section{background:#111214}
 .work-section{background:#0F1012}
@@ -12,3 +12,9 @@ body{background:#0D0D0F;color:var(--pearl)}
 @font-face{font-family:'Mazius Display';src:url('/fonts/MaziusDisplay-Extraitalic.woff2') format('woff2');font-style:italic;font-weight:400;font-display:swap}
 /* The reveal progress properties inherit from DragRevealControl's wrapper. */
 .hero-interaction .hero-actions{--reveal-progress:inherit;--reveal-hide:inherit}
+
+/* Match the approved screenshot's exact headline and navigation tones. */
+.topbar{background:rgba(12,16,17,.96)}
+.hero h1{color:#E7E6E1}
+.hero h1 em{color:#B7B0BB}
+.hero-lettermark,.name-glyph{color:#E6E5E3}

@@ -1,21 +1,24 @@
 /* Ethereal Nocturne portfolio remaster */
 :root{
-  --night:#0D1014;
-  --obsidian:#101018;
-  --surface:#1B2028;
-  --panel:#211720;
-  --graphite:#24212A;
+  /* Screenshot-locked palette */
+  --night:#0E0F13;
+  --obsidian:#111216;
+  --surface:#191A1D;
+  --panel:#1A171C;
+  --graphite:#16151A;
   --burgundy:#49303F;
   --mauve:#886779;
   --violet:#45415C;
-  --lavender:#8986A6;
+  --lavender:#B7B0BB;
   --jade:#294442;
   --sage:#78958E;
   --blue:#53677C;
   --mocha:#50413B;
   --taupe:#9A8174;
-  --pearl:#E8E5DF;
+  --pearl:#E7E6E1;
   --silver:#AEB9C3;
+  --topbar-ink:#0C1011;
+  --hero-shadow:#0C0E12;
   --bg:var(--night);
   --ivory:var(--pearl);
   --muted:var(--silver);
@@ -84,7 +87,7 @@ body{
   font-weight:500;
 }
 .hero h1{color:var(--pearl);text-shadow:0 2px 24px rgba(232,229,223,.055)}
-.hero h1 em,.contact-inner h2 em,.not-found h1 em,.feature-copy h2 em{color:#B8AFBD}
+.hero h1 em,.contact-inner h2 em,.not-found h1 em,.feature-copy h2 em{color:var(--lavender)}
 .hero-kicker,.eyebrow,.stat-no,.all-projects a,.feature-copy>a,.contact-email svg,.scroll-cue svg,.contact-index span{color:var(--silver)}
 .hero-kicker i,.nav-availability i,.status i{background:var(--sage);box-shadow:0 0 10px rgba(120,149,142,.42)}
 .hero-desc,.hero-intro,.about-copy,.project-main p,.feature-copy p,.timeline-entry p,.contact-inner>p,.case-detail>p{color:rgba(232,229,223,.78)}
