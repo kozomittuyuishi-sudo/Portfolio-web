@@ -95,12 +95,23 @@ body{
 .hero-signature{font-family:inherit;text-shadow:none}
 .hero-lettermark{
   display:flex;flex-wrap:nowrap;align-items:baseline;
+<<<<<<< HEAD
   width:max-content;max-width:none;gap:0 .012em;
   margin:24px 0 11px;
   color:var(--pearl);
   font-size:clamp(32px,3.8vw,52px);
   line-height:.96;
   letter-spacing:0;
+=======
+  width:max-content;max-width:none;gap:0;
+  margin:22px 0 10px;
+  color:var(--pearl);
+  font-size:clamp(28px,3.4vw,46px);
+  line-height:.98;
+  letter-spacing:-.025em;
+  white-space:nowrap;
+  overflow:visible;
+>>>>>>> 5b27bf5ee0dd63eefff878938cabf96530ea2c4e
   text-transform:uppercase;
   font-weight:400;
   font-synthesis:none;
@@ -111,9 +122,13 @@ body{
   color:var(--pearl);
   line-height:.98;
   letter-spacing:-.055em;
+<<<<<<< HEAD
   text-shadow:0 2px 18px rgba(232,229,223,.09);
   font-weight:400;
   font-synthesis:none;
+=======
+  text-shadow:0 1px 10px rgba(232,229,223,.035);
+>>>>>>> 5b27bf5ee0dd63eefff878938cabf96530ea2c4e
   transform-origin:50% 80%;
 }
 .name-space{display:inline-block;width:.25em}
@@ -258,7 +273,11 @@ body{
 @media(max-width:900px){
   .hero{padding-left:8%;padding-right:8%}
   .hero-art{right:-5%;opacity:.62}
+<<<<<<< HEAD
   .hero-lettermark{max-width:none;font-size:clamp(27px,4.6vw,42px)}
+=======
+  .hero-lettermark{font-size:clamp(28px,3.4vw,46px)}
+>>>>>>> 5b27bf5ee0dd63eefff878938cabf96530ea2c4e
   .section,.contact-section{padding-left:8%;padding-right:8%}
 }
 @media(max-width:700px){
@@ -267,7 +286,11 @@ body{
   .topbar-note{display:none}
   .hero{min-height:calc(94svh - 66px);padding:76px 7% 150px;align-items:flex-start}
   .hero h1{font-size:clamp(58px,14vw,84px);margin-top:27px}
+<<<<<<< HEAD
   .hero-lettermark{font-size:clamp(24px,6.8vw,38px);max-width:none;gap:0 .005em;margin-top:24px}
+=======
+  .hero-lettermark{font-size:clamp(16px,5vw,30px);max-width:none;gap:0;margin-top:24px;letter-spacing:-.035em}
+>>>>>>> 5b27bf5ee0dd63eefff878938cabf96530ea2c4e
   .hero-art{width:280px;height:280px;right:-24%;top:65%;opacity:.30}
   .hero-interaction{max-width:100%;margin-top:24px}
   .reveal-instructions{font-size:6px;letter-spacing:.11em}
@@ -286,7 +309,11 @@ body{
   .case-page{padding-bottom:75px}
 }
 @media(max-width:390px){
+<<<<<<< HEAD
   .hero-lettermark{font-size:24px;letter-spacing:-.02em}
+=======
+  .hero-lettermark{font-size:clamp(15px,4.85vw,19px);letter-spacing:-.04em}
+>>>>>>> 5b27bf5ee0dd63eefff878938cabf96530ea2c4e
   .dock-index{display:none}
   .dock-link{font-size:8px}
 }
