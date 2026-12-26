@@ -1,20 +1,7 @@
 /* Final art-direction correction: keep page backgrounds near-black; use the palette on UI elements. */
 body{background:var(--night);color:var(--pearl)}
 .hero{background:radial-gradient(ellipse at 79% 48%,rgba(255,255,255,.035),transparent 40%),linear-gradient(120deg,var(--hero-shadow) 0%,#111216 58%,#141217 100%)}
-.hero-atmosphere{
-  position:absolute;inset:0;z-index:0;pointer-events:none;
-  background-image:url('/images/hero-ribbons.png');
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
-  mix-blend-mode:screen;
-}
-@media(max-width:900px){
-  .hero-atmosphere{background-position:center 70%}
-}
-@media(max-width:600px){
-  .hero-atmosphere{background-position:center 80%}
-}
+.hero-atmosphere{background:radial-gradient(ellipse at 76% 25%,rgba(232,229,223,.035),transparent 34%),radial-gradient(ellipse at 88% 73%,rgba(174,185,195,.025),transparent 36%);filter:blur(16px)}
 .about-section,.experience-section{background:#111214}
 .work-section{background:#0F1012}
 .feature-band{background:#171519}
