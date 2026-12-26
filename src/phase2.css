@@ -19,7 +19,7 @@ body{background:var(--midnight);color:var(--soft-silver);padding-bottom:34px}
 .hero-desc,.hero-intro,.about-copy,.project-main p,.feature-copy p,.timeline-entry p,.contact-inner>p,.case-detail>p{color:var(--soft-silver)}
 .hero-kicker,.eyebrow,.stat-no,.all-projects a,.feature-copy>a,.contact-email svg,.scroll-cue svg,.contact-index span{color:var(--antique-pewter)}
 .hero-kicker i,.nav-availability i,.status i{background:var(--antique-pewter);box-shadow:0 0 9px rgba(146,153,149,.3)}
-.button.primary{background:var(--midnight-navy);color:var(--soft-silver);border:1px solid rgba(146,153,149,.32)}.button.primary:hover{background:#31445b;color:var(--soft-silver)}.button.text{color:var(--soft-silver)}
+.button.primary{background:linear-gradient(180deg,rgba(37,11,17,.85),rgba(82,21,34,.9)),url('/material/bordeaux-color-2k.jpg') center/cover no-repeat;color:var(--soft-silver);border:1px solid rgba(82,21,34,.55);background-blend-mode:overlay}.button.primary:hover{background:linear-gradient(180deg,rgba(53,16,24,.9),rgba(133,40,59,.95)),url('/material/bordeaux-color-2k.jpg') center/cover no-repeat;color:#fff;border-color:rgba(133,40,59,.7)}.button.primary:focus-visible{outline:2px solid #85283b;outline-offset:2px}.button.text{color:var(--soft-silver)}
 .hero-art .orbit{border-color:rgba(146,153,149,.32)}.orbit-core{background:radial-gradient(circle,rgba(38,54,74,.36),transparent 70%)}
 .about-section,.experience-section{background:var(--obsidian)}.feature-band,.contact-section{background:var(--graphite)}
 .project-row,.filters,.about-stats,.timeline-entry:not(:last-child):after,.case-top,.case-hero,.case-pagination{border-color:var(--smoked-steel)}
@@ -56,3 +56,5 @@ body{background:var(--midnight);color:var(--soft-silver);padding-bottom:34px}
 @media(max-width:380px){.hero-signature{font-size:42px}.portfolio-ticker{height:30px}body{padding-bottom:30px}}
 @media(prefers-reduced-motion:reduce){.ticker-track{animation:none;transform:none}.scene-backdrop,.scene-midground,.scene-foreground{transform:none!important;transition:none}.scene-grain{opacity:.06}}
 @media(pointer:coarse){.scene-midground,.scene-foreground{transform:none}.scene-foreground{opacity:.45}}
+
+.scroll-progress-track{position:fixed;left:0;right:0;bottom:0;height:3px;z-index:40;background:rgba(23,25,31,.9);pointer-events:none}.scroll-progress-fill{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#521522 0%,#85283B 100%);transition:transform .1s linear}

@@ -14,7 +14,48 @@ body{background:var(--night);color:var(--pearl)}
 .hero-interaction .hero-actions{--reveal-progress:inherit;--reveal-hide:inherit}
 
 /* Match the approved screenshot's exact headline and navigation tones. */
-.topbar{background:rgba(12,16,17,.96)}
 .hero h1{color:#E7E6E1}
 .hero h1 em{color:#B7B0BB}
 .hero-lettermark,.name-glyph{color:#E6E5E3}
+
+/* Compact, centered floating identity bar at the top.
+   Mirrors the bottom dock's materials but stays smaller and more understated. */
+.topbar{
+  position:sticky;
+  top:18px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:55;
+  width:min(480px,calc(100vw - 32px));
+  height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 12px;
+  gap:10px;
+  border:1px solid rgba(174,185,195,.16);
+  border-radius:10px;
+  background:linear-gradient(120deg,rgba(16,16,24,.78),rgba(33,23,32,.76),rgba(16,25,24,.78));
+  box-shadow:0 8px 24px rgba(0,0,0,.36),inset 0 1px 0 rgba(232,229,223,.04);
+  backdrop-filter:blur(16px) saturate(110%);
+}
+.topbar .mark{width:28px;height:28px;font-size:11px}
+.topbar .wordmark{gap:8px;letter-spacing:.12em}
+.topbar .topbar-note{font-size:8px;letter-spacing:.14em;white-space:nowrap}
+
+@media(max-width:700px){
+  .topbar{
+    top:12px;
+    width:min(400px,calc(100vw - 24px));
+    height:40px;
+    padding:0 9px;
+    gap:8px;
+    border-radius:8px;
+    box-shadow:0 6px 18px rgba(0,0,0,.34);
+    backdrop-filter:blur(14px) saturate(105%);
+  }
+  .topbar .mark{width:26px;height:26px;font-size:10px}
+  .topbar .wordmark{font-size:8px;gap:6px}
+  .topbar .wordmark small{font-size:6.5px;margin-top:3px}
+  .topbar .topbar-note{display:inline;font-size:7px;letter-spacing:.12em}
+}
