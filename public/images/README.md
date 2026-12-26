@@ -1,1 +1,1 @@
-Place the matching optimized fallback poster here as hero-poster.jpg. No poster asset was present when this portfolio was updated. Enable its URL in src/data/heroMedia.ts after adding the file.
+The remastered hero does not use a photographic or video poster background. Store future approved, page-specific image assets here; use transparent 3D render fallbacks only when needed.
