@@ -1,20 +1,17 @@
 # Blender ribbon artwork generation
 
-## Requirement
+Blender is installed at `D:\blender.exe` and was used to generate the hero light-trail artwork.
 
-Blender is **not installed** on this machine. It was not found on the system `PATH` or in any common install location
-(`C:\Program Files\Blender Foundation\Blender`, `C:\Program Files (x86)\Blender Foundation\Blender`, `C:\blender`).
+## How to regenerate
 
-Do **not** install Blender without asking first. Once Blender is available, run the generator:
+```bash
+"D:\blender.exe" --background --python scripts/blender/generate_ribbons.py
+```
+
+Or, if `blender` is on PATH:
 
 ```bash
 blender --background --python scripts/blender/generate_ribbons.py
-```
-
-Or, if Blender is not on PATH, invoke its executable directly:
-
-```bash
-"C:\Program Files\Blender Foundation\Blender\<version>\blender.exe" --background --python scripts/blender/generate_ribbons.py
 ```
 
 ## What it does
@@ -31,8 +28,8 @@ It renders a single still frame to `public/images/hero-ribbons.png` (1920×1080,
 
 ## Output
 
-The generated PNG is intended to replace the current CSS-generated hero background as a full-bleed layer rendered with
-`mix-blend-mode: screen` so its black canvas blends into the near-black website.
+`public/images/hero-ribbons.png` is rendered as a full-bleed hero background layer via `mix-blend-mode: screen` so its
+black canvas blends into the near-black website (`src/remaster-overrides.css`, `.hero-atmosphere`).
 
 ## Notes
 

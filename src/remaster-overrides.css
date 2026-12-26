@@ -3,7 +3,7 @@ body{background:var(--night);color:var(--pearl)}
 .hero{background:radial-gradient(ellipse at 79% 48%,rgba(255,255,255,.035),transparent 40%),linear-gradient(120deg,var(--hero-shadow) 0%,#111216 58%,#141217 100%)}
 .hero-atmosphere{
   position:absolute;inset:0;z-index:0;pointer-events:none;
-  background-image:image-set(url('/images/bg.avif') type('image/avif'),url('/images/bg.png') type('image/png'));
+  background-image:url('/images/hero-ribbons.png');
   background-size:cover;
   background-position:center;
   background-repeat:no-repeat;

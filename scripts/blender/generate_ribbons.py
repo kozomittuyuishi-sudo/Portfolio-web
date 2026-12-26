@@ -32,12 +32,14 @@ or invoked via its absolute executable path.
 
 import bpy
 import math
+import os as _os
 from mathutils import Vector
 
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-RENDER_OUTPUT = 'public/images/hero-ribbons.png'
+_REPO_ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), '..', '..'))
+RENDER_OUTPUT = _os.path.join(_REPO_ROOT, 'public', 'images', 'hero-ribbons.png')
 RENDER_RES_X = 1920
 RENDER_RES_Y = 1080
 RENDER_RES_PERCENT = 100
@@ -229,7 +231,6 @@ def create_material(name, color_key, transmission, emission):
     links.new(add.outputs[0], output.inputs['Surface'])
 
     mat.blend_method = 'BLEND'
-    mat.shadow_method = 'NONE'
     return mat
 
 
@@ -239,7 +240,7 @@ def create_ribbon(name, color_key, points, bevel_depth, transmission, emission, 
     curve_data.resolution_u = 16
     curve_data.bevel_depth = bevel_depth
     curve_data.bevel_resolution = 8
-    curve_data.fill_caps = True
+    curve_data.use_fill_caps = True
 
     spline = curve_data.splines.new('BEZIER')
     spline.bezier_points.add(len(points) - 1)
