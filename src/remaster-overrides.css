@@ -2,34 +2,18 @@
 body{background:var(--night);color:var(--pearl)}
 .hero{background:radial-gradient(ellipse at 79% 48%,rgba(255,255,255,.035),transparent 40%),linear-gradient(120deg,var(--hero-shadow) 0%,#111216 58%,#141217 100%)}
 .hero-atmosphere{
-  background:
-    radial-gradient(ellipse 700px 900px at -8% 55%,rgba(41,68,66,.18),transparent 44%),
-    radial-gradient(ellipse 700px 900px at 108% 45%,rgba(73,48,63,.18),transparent 44%),
-    radial-gradient(ellipse 560px 660px at -10% 100%,rgba(183,176,187,.10),transparent 50%),
-    radial-gradient(ellipse 560px 660px at 110% 100%,rgba(69,65,92,.10),transparent 50%);
-  filter:blur(48px);
-  will-change:transform;
-  animation:edge-drift 26s ease-in-out infinite alternate;
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:image-set(url('/images/bg.avif') type('image/avif'),url('/images/bg.png') type('image/png'));
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  mix-blend-mode:screen;
 }
-@keyframes edge-drift{
-  from{transform:translate(0,0) scale(1)}
-  to{transform:translate(10px,-6px) scale(1.04)}
+@media(max-width:900px){
+  .hero-atmosphere{background-position:center 70%}
 }
-/* Fine luminous contour trails along left/right edges and lower corners */
-.hero-contours{
-  position:absolute;inset:0;z-index:0;pointer-events:none;width:100%;height:100%;
-}
-.hero-contours svg{width:100%;height:100%;display:block}
-@media(max-width:700px){
-  .hero-atmosphere{
-    background:
-      radial-gradient(ellipse 460px 560px at -8% 55%,rgba(41,68,66,.14),transparent 44%),
-      radial-gradient(ellipse 460px 560px at 108% 45%,rgba(73,48,63,.14),transparent 44%),
-      radial-gradient(ellipse 380px 440px at -10% 100%,rgba(183,176,187,.08),transparent 50%),
-      radial-gradient(ellipse 380px 440px at 110% 100%,rgba(69,65,92,.08),transparent 50%);
-    filter:blur(32px);
-    animation-duration:20s;
-  }
+@media(max-width:600px){
+  .hero-atmosphere{background-position:center 80%}
 }
 .about-section,.experience-section{background:#111214}
 .work-section{background:#0F1012}
@@ -47,6 +31,3 @@ body{background:var(--night);color:var(--pearl)}
 .hero h1{color:#E7E6E1}
 .hero h1 em{color:#B7B0BB}
 .hero-lettermark,.name-glyph{color:#E6E5E3}
-@media(prefers-reduced-motion:reduce){
-  .hero-atmosphere{animation:none;transform:none !important}
-}
