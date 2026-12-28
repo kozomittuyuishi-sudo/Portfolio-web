@@ -2,7 +2,15 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { projects } from '../data/projects';
+import { buildGalleryEnvironment } from './ChamberEnvironments';
+import { buildIdentityCore } from './chambers/IdentityCore';
+import { buildLaboratoryNetwork, projectsUsing, VERIFIED_TECH_NODES } from './chambers/LaboratoryNetwork';
+import {
+  buildExperimentsConstellation,
+  type ExperimentMode,
+} from './chambers/ExperimentsConstellation';
+import { buildJourneyTimeline } from './chambers/JourneyTimeline';
+import { buildConnectionGateway } from './chambers/ConnectionGateway';
 
 export type ChamberId =
   | 'arrival'
@@ -23,12 +31,44 @@ export const CHAMBERS: { id: ChamberId; index: string; label: string; z: number 
 
 const MATERIAL_BASE = '/assets/materials/bordeaux/metal-058-a/';
 
-// Custom GLSL Shader: Architectural Horizon Floor with Obsidian/Navy/Bordeaux Pulse
+/**
+ * Shared holographic intelligence staging.
+ * One Identity Core instance travels with the camera; each chamber defines where it
+ * sits (relative to the chamber origin), how large it is and how present it feels.
+ */
+type HoloStage = { x: number; y: number; dz: number; scale: number; opacity: number; glow: number };
+const CENTERED_BIG_HOLO: HoloStage = { x: 0, y: 0.45, dz: -4.0, scale: 2.35, opacity: 0.36, glow: 0.26 };
+
+const HOLO_STAGES: Record<ChamberId, HoloStage> = {
+  // Primary exhibit: IdentityCore 3D hologram, large, right of the editorial intro
+  arrival: { x: 1.95, y: 0.6, dz: -0.8, scale: 1.6, opacity: 1, glow: 1 },
+  // Common centered, big JARVIS hologram across all other chambers
+  identity: CENTERED_BIG_HOLO,
+  laboratory: CENTERED_BIG_HOLO,
+  experiments: CENTERED_BIG_HOLO,
+  journey: CENTERED_BIG_HOLO,
+  connection: CENTERED_BIG_HOLO,
+};
+
+function resolveHoloStage(id: ChamberId, aspect: number) {
+  const chamber = CHAMBERS.find((c) => c.id === id) || CHAMBERS[0];
+  const s = HOLO_STAGES[id];
+  const stage = { x: s.x, y: s.y, z: chamber.z + s.dz, scale: s.scale, opacity: s.opacity, glow: s.glow };
+  if (aspect < 0.85) {
+    // Portrait / mobile: centre it high in the frame, smaller, and quieter behind panels
+    const primary = id === 'arrival' || id === 'identity';
+    stage.x = id === 'identity' ? 0 : s.x * 0.15;
+    stage.y = s.y + (primary ? 1.15 : 0.9);
+    stage.scale = s.scale * (primary ? 0.62 : 0.8);
+    stage.opacity = s.opacity * (primary ? 0.8 : 0.75);
+    stage.glow = s.glow * 0.75;
+  }
+  return stage;
+}
+
 const FLOOR_VERTEX = `
-  varying vec2 vUv;
   varying vec3 vWorldPos;
   void main() {
-    vUv = uv;
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldPos = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
@@ -38,7 +78,6 @@ const FLOOR_VERTEX = `
 const FLOOR_FRAGMENT = `
   uniform float uTime;
   uniform float uCameraZ;
-  varying vec2 vUv;
   varying vec3 vWorldPos;
 
   void main() {
@@ -50,7 +89,7 @@ const FLOOR_FRAGMENT = `
     float fade = exp(-distToCam * 0.055);
 
     float pulse = 0.5 + 0.5 * sin(vWorldPos.z * 0.18 - uTime * 0.8);
-    vec3 baseCol = vec3(0.035, 0.039, 0.055); // Obsidian #090A0E
+    vec3 baseCol = vec3(0.035, 0.039, 0.055);
     vec3 lineCol = mix(vec3(0.078, 0.133, 0.22), vec3(0.32, 0.082, 0.133), pulse * 0.65);
 
     vec3 finalCol = mix(baseCol, lineCol, gridAlpha * 0.42 * fade);
@@ -58,70 +97,83 @@ const FLOOR_FRAGMENT = `
   }
 `;
 
-// Custom GLSL Shader: Bordeaux Energy Portal / Distortion Halo
-const PORTAL_VERTEX = `
-  uniform float uTime;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    vec3 pos = position;
-    pos.z += sin(uv.x * 8.0 + uTime * 1.4) * 0.04 + cos(uv.y * 8.0 - uTime * 1.1) * 0.04;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-  }
-`;
-
-const PORTAL_FRAGMENT = `
-  uniform float uTime;
-  uniform vec3 uAccent;
-  varying vec2 vUv;
-
-  void main() {
-    vec2 c = vUv - 0.5;
-    float r = length(c);
-    float angle = atan(c.y, c.x);
-
-    float ring = smoothstep(0.48, 0.45, r) * smoothstep(0.22, 0.34, r);
-    float wave = 0.5 + 0.5 * sin(angle * 4.0 + uTime * 1.2 - r * 12.0);
-    float glow = exp(-r * 4.2) * 0.55;
-
-    vec3 col = mix(vec3(0.078, 0.133, 0.22), uAccent, wave * 0.85 + 0.15);
-    float alpha = (ring * (0.35 + 0.45 * wave) + glow) * smoothstep(0.5, 0.36, r);
-    gl_FragColor = vec4(col, alpha);
-  }
-`;
-
 interface WorldCanvasProps {
   activeChamber: ChamberId;
   activeProjectIndex: number;
+  experimentMode: ExperimentMode;
+  experimentExploded: boolean;
   activeTechIndex: number;
-  materialRevealed: boolean;
+  activeJourneyIndex: number;
+  activeChannelIndex: number;
+  activeConnMilestone: number;
   reducedMotion: boolean;
   onSelectProject: (index: number) => void;
   onSelectTech: (index: number) => void;
-  onRevealMaterial: () => void;
+  onSelectJourney: (index: number) => void;
+  onSelectConnMilestone?: (index: number) => void;
+  onConnMilestoneRevealed?: (count: number) => void;
+  onProjectAssembled?: () => void;
 }
 
 export function WorldCanvas({
   activeChamber,
   activeProjectIndex,
+  experimentMode,
+  experimentExploded,
   activeTechIndex,
-  materialRevealed,
+  activeJourneyIndex,
+  activeChannelIndex,
+  activeConnMilestone,
   reducedMotion,
   onSelectProject,
   onSelectTech,
-  onRevealMaterial,
+  onSelectJourney,
+  onSelectConnMilestone,
+  onConnMilestoneRevealed,
+  onProjectAssembled,
 }: WorldCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
-  const lookTargetRef = useRef(new THREE.Vector3(0, 0.4, -4));
-  const arrivalWireRef = useRef<THREE.Mesh | null>(null);
-  const arrivalSolidRef = useRef<THREE.Mesh | null>(null);
-  const projectMeshesRef = useRef<THREE.Mesh[]>([]);
-  const techNodesRef = useRef<THREE.Mesh[]>([]);
-  const portalMatRef = useRef<THREE.ShaderMaterial | null>(null);
+  const lookTargetRef = useRef(new THREE.Vector3(0, 0.45, -4));
+  const holoStateRef = useRef(
+    resolveHoloStage(activeChamber, typeof window !== 'undefined' ? window.innerWidth / window.innerHeight : 1.6)
+  );
+  const activeChamberRef = useRef(activeChamber);
+  activeChamberRef.current = activeChamber;
+  const prevChamberRef = useRef<ChamberId>(activeChamber);
+  const transitionTlRef = useRef<gsap.core.Timeline | null>(null);
+  const holoSpinBoostRef = useRef(0);
 
-  const callbacksRef = useRef({ onSelectProject, onSelectTech, onRevealMaterial });
-  callbacksRef.current = { onSelectProject, onSelectTech, onRevealMaterial };
+  const stateRef = useRef({
+    activeTechIndex,
+    activeJourneyIndex,
+    activeChannelIndex,
+    activeConnMilestone,
+  });
+  stateRef.current = { activeTechIndex, activeJourneyIndex, activeChannelIndex, activeConnMilestone };
+
+  const triggerAssemblyRef = useRef<((idx: number, rm: boolean, cb?: () => void) => void) | null>(null);
+  const setExpModeRef = useRef<((mode: ExperimentMode, rm: boolean) => void) | null>(null);
+  const setExpExplodedRef = useRef<((exploded: boolean) => void) | null>(null);
+  const setLabSelectedRef = useRef<((idx: number) => void) | null>(null);
+  const startConnRevealRef = useRef<((rm: boolean, cb?: (c: number) => void) => void) | null>(null);
+  const setConnSelectedRef = useRef<((idx: number) => void) | null>(null);
+  const callbacksRef = useRef({
+    onSelectProject,
+    onSelectTech,
+    onSelectJourney,
+    onSelectConnMilestone,
+    onConnMilestoneRevealed,
+    onProjectAssembled,
+  });
+  callbacksRef.current = {
+    onSelectProject,
+    onSelectTech,
+    onSelectJourney,
+    onSelectConnMilestone,
+    onConnMilestoneRevealed,
+    onProjectAssembled,
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -153,25 +205,15 @@ export function WorldCanvas({
     camera.position.set(0, 1.35, 6.2);
     cameraRef.current = camera;
 
-    // Self-contained environment reflection (tuned so Bordeaux remains deep & metallic)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.3;
+    scene.environmentIntensity = 0.28;
 
-    // Global & Chamber Lighting
-    scene.add(new THREE.AmbientLight('#142238', 0.55));
-    const keyLight = new THREE.DirectionalLight('#E5E0DC', 2.4);
-    keyLight.position.set(5, 8, 6);
-    scene.add(keyLight);
-
-    const bordeauxLight = new THREE.PointLight('#85283B', 16, 22, 1.4);
-    bordeauxLight.position.set(2.5, 2.2, 1.5);
-    scene.add(bordeauxLight);
-
-    const navyLight = new THREE.PointLight('#2B4870', 12, 24, 1.4);
-    navyLight.position.set(-4, 3, -4);
-    scene.add(navyLight);
+    scene.add(new THREE.AmbientLight('#142238', 0.6));
+    const dirLight = new THREE.DirectionalLight('#E5E0DC', 2.2);
+    dirLight.position.set(5, 8, 6);
+    scene.add(dirLight);
 
     // Load Bordeaux Metal 058 A PBR Maps
     const loader = new THREE.TextureLoader();
@@ -198,12 +240,10 @@ export function WorldCanvas({
       roughness: 1.0,
       metalness: 1.0,
       emissive: '#1D050A',
-      emissiveIntensity: 0.3,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.32,
+      emissiveIntensity: 0.28,
+      clearcoat: 0.2,
+      clearcoatRoughness: 0.3,
       envMapIntensity: 0.45,
-      transparent: true,
-      opacity: materialRevealed ? 1 : 0.15,
     });
 
     const pewterMat = new THREE.MeshStandardMaterial({
@@ -232,156 +272,98 @@ export function WorldCanvas({
     floor.position.set(0, -1.6, -48);
     scene.add(floor);
 
-    // =========================================================================
-    // CHAMBER 01: ARRIVAL (z = 0) — Sketch-to-Material Bordeaux Monolith
-    // =========================================================================
-    const arrivalGroup = new THREE.Group();
-    arrivalGroup.position.set(1.35, 0.55, -0.5);
-    scene.add(arrivalGroup);
+    // Build Shared Architectural Gallery Framing
+    const galleryEnv = buildGalleryEnvironment(scene, pewterMat, obsidianMat);
 
-    const arrivalGeo = new THREE.TorusKnotGeometry(1.05, 0.33, 200, 44, 2, 3);
-    const arrivalSolid = new THREE.Mesh(arrivalGeo, bordeauxPBR);
-    arrivalSolid.userData = { type: 'arrival' };
-    arrivalGroup.add(arrivalSolid);
-    arrivalSolidRef.current = arrivalSolid;
-
-    const arrivalWireMat = new THREE.MeshBasicMaterial({
-      color: '#92949B',
-      wireframe: true,
-      transparent: true,
-      opacity: materialRevealed ? 0.08 : 0.48,
+    // Shared holographic intelligence (single instance, staged per chamber)
+    const hologram = buildIdentityCore(scene, {
+      quality: window.innerWidth < 760 ? 0.6 : 1,
     });
-    const arrivalWire = new THREE.Mesh(arrivalGeo, arrivalWireMat);
-    arrivalWire.scale.setScalar(1.015);
-    arrivalGroup.add(arrivalWire);
-    arrivalWireRef.current = arrivalWire;
+    hologram.setViewport(height * renderer.getPixelRatio(), camera.fov);
+    const holoState = holoStateRef.current;
+    const applyHolo = () => {
+      hologram.group.position.set(holoState.x, holoState.y, holoState.z);
+      hologram.group.scale.setScalar(holoState.scale);
+      hologram.setPresence(holoState.opacity, holoState.glow);
+    };
+    applyHolo();
 
-    const gimbalOuter = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.02, 20, 128), pewterMat);
-    const gimbalInner = new THREE.Mesh(
-      new THREE.TorusGeometry(1.62, 0.014, 16, 110),
-      new THREE.MeshStandardMaterial({ color: '#85283B', metalness: 0.85, roughness: 0.25 })
-    );
-    arrivalGroup.add(gimbalOuter, gimbalInner);
+    // Build Remaining Chambers
+    const laboratory = buildLaboratoryNetwork(scene, { quality: window.innerWidth < 760 ? 0.6 : 1 });
+    laboratory.setViewport(height * renderer.getPixelRatio(), camera.fov);
+    laboratory.setLayout(width / height);
+    setLabSelectedRef.current = (idx: number) => laboratory.setSelected(idx);
 
-    // =========================================================================
-    // CHAMBER 02: IDENTITY (z = -18) — Three Architectural Glass & Metal Pillars
-    // =========================================================================
-    const identityGroup = new THREE.Group();
-    identityGroup.position.set(0, 0.3, -18);
-    scene.add(identityGroup);
-
-    [-2.4, 0, 2.4].forEach((x, idx) => {
-      const pillar = new THREE.Mesh(
-        new THREE.BoxGeometry(1.05, 2.8 + (idx === 1 ? 0.5 : 0), 0.35),
-        idx === 1 ? bordeauxPBR : obsidianMat
-      );
-      pillar.position.set(x, 0, idx === 1 ? -0.6 : 0.2);
-      const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.12, 2.86 + (idx === 1 ? 0.5 : 0), 0.3),
-        new THREE.MeshBasicMaterial({ color: '#521522', wireframe: true, transparent: true, opacity: 0.35 })
-      );
-      frame.position.copy(pillar.position);
-      identityGroup.add(pillar, frame);
-    });
-
-    // =========================================================================
-    // CHAMBER 03: LABORATORY (z = -36) — 5 Interactive Tech Discipline Nodes
-    // =========================================================================
-    const labGroup = new THREE.Group();
-    labGroup.position.set(0, 0.5, -36);
-    scene.add(labGroup);
-
-    const labCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 1), bordeauxPBR);
-    labGroup.add(labCore);
-
-    const techMeshes: THREE.Mesh[] = [];
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
-      const node = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.42, 0),
-        i === activeTechIndex ? bordeauxPBR : pewterMat.clone()
-      );
-      node.position.set(Math.cos(angle) * 2.75, Math.sin(angle) * 0.9, Math.sin(angle) * 1.4);
-      node.userData = { type: 'tech', index: i };
-      labGroup.add(node);
-      techMeshes.push(node);
+    // Holographic tooltip for technology nodes (updated imperatively each frame)
+    const tip = document.createElement('div');
+    tip.className = 'lab-tooltip';
+    tip.setAttribute('role', 'status');
+    tip.setAttribute('aria-live', 'polite');
+    container.appendChild(tip);
+    let tipIndex = -2;
+    const renderTip = (i: number) => {
+      if (i === tipIndex) return;
+      tipIndex = i;
+      if (i < 0) {
+        tip.classList.remove('is-visible');
+        return;
+      }
+      const t = VERIFIED_TECH_NODES[i];
+      const used = projectsUsing(t);
+      tip.innerHTML = '';
+      const eyebrow = document.createElement('span');
+      eyebrow.className = 'lab-tooltip-eyebrow';
+      eyebrow.textContent = t.group;
+      const name = document.createElement('strong');
+      name.textContent = t.name;
+      const role = document.createElement('p');
+      role.textContent = t.role;
+      tip.append(eyebrow, name, role);
+      if (used.length) {
+        const u = document.createElement('small');
+        u.textContent = `Used in: ${used.join(', ')}`;
+        tip.append(u);
+      }
+      tip.classList.add('is-visible');
+    };
+    let hoverNdc: { x: number; y: number } | null = null;
+    const experiments = buildExperimentsConstellation(scene, bordeauxPBR, pewterMat);
+    experiments.setLayout(width / height);
+    const journey = buildJourneyTimeline(scene, bordeauxPBR);
+    const connection = buildConnectionGateway(scene, bordeauxPBR, pewterMat);
+    connection.setLayout(width / height);
+    startConnRevealRef.current = connection.startReveal;
+    setConnSelectedRef.current = connection.setSelected;
+    if (activeChamberRef.current === 'connection') {
+      connection.startReveal(reducedMotion, callbacksRef.current.onConnMilestoneRevealed);
     }
-    techNodesRef.current = techMeshes;
 
-    // =========================================================================
-    // CHAMBER 04: EXPERIMENTS (z = -56) — 8 Interactive Project Artifacts + Shader Portal
-    // =========================================================================
-    const expGroup = new THREE.Group();
-    expGroup.position.set(0, 0.5, -56);
-    scene.add(expGroup);
+    triggerAssemblyRef.current = experiments.triggerAssembly;
+    setExpModeRef.current = experiments.setMode;
+    setExpExplodedRef.current = experiments.setExploded;
+    experiments.setMode(experimentMode, true);
+    experiments.triggerAssembly(activeProjectIndex, reducedMotion);
 
-    const portalMat = new THREE.ShaderMaterial({
-      vertexShader: PORTAL_VERTEX,
-      fragmentShader: PORTAL_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      uniforms: {
-        uTime: { value: 0 },
-        uAccent: { value: new THREE.Color('#85283B') },
-      },
-    });
-    portalMatRef.current = portalMat;
-    const portalDisc = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6, 32, 32), portalMat);
-    portalDisc.position.set(1.4, 0.1, -2.5);
-    expGroup.add(portalDisc);
-
-    const projMeshes: THREE.Mesh[] = [];
-    const projGeos = [
-      new THREE.TorusKnotGeometry(0.68, 0.22, 120, 32),
-      new THREE.OctahedronGeometry(0.8, 0),
-      new THREE.DodecahedronGeometry(0.75, 0),
-      new THREE.BoxGeometry(1.1, 1.1, 1.1),
-      new THREE.TorusGeometry(0.7, 0.22, 24, 64),
-      new THREE.IcosahedronGeometry(0.78, 1),
-      new THREE.CylinderGeometry(0.55, 0.75, 1.25, 6),
-      new THREE.ConeGeometry(0.75, 1.35, 32),
-    ];
-
-    projects.forEach((_, idx) => {
-      const mesh = new THREE.Mesh(projGeos[idx % projGeos.length], bordeauxPBR);
-      const offset = idx - activeProjectIndex;
-      mesh.position.set(1.4 + offset * 3.4, 0.1, -Math.abs(offset) * 1.4);
-      mesh.scale.setScalar(idx === activeProjectIndex ? 1.15 : 0.65);
-      mesh.userData = { type: 'project', index: idx };
-      expGroup.add(mesh);
-      projMeshes.push(mesh);
-    });
-    projectMeshesRef.current = projMeshes;
-
-    // =========================================================================
-    // CHAMBER 05: JOURNEY (z = -76) — Architectural Milestone Beacons
-    // =========================================================================
-    const journeyGroup = new THREE.Group();
-    journeyGroup.position.set(0, 0, -76);
-    scene.add(journeyGroup);
-
-    [-2.5, 0, 2.5].forEach((x, idx) => {
-      const beacon = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.24, 3.2 - idx * 0.4, 24),
-        idx === 0 ? bordeauxPBR : pewterMat
-      );
-      beacon.position.set(x, 0, -idx * 1.4);
-      journeyGroup.add(beacon);
-    });
-
-    // =========================================================================
-    // CHAMBER 06: CONNECTION (z = -96) — Bordeaux Metal Portal Ring
-    // =========================================================================
-    const connGroup = new THREE.Group();
-    connGroup.position.set(0, 0.5, -96);
-    scene.add(connGroup);
-
-    const connRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.22, 32, 120), bordeauxPBR);
-    const connInner = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.02, 16, 100), pewterMat);
-    connGroup.add(connRing, connInner);
+    // Imperative 60fps overlay for Experiments 3D annotations, dimensions & constellation connector
+    const expOverlay = document.createElement('div');
+    expOverlay.className = 'exp-canvas-overlay';
+    expOverlay.setAttribute('aria-hidden', 'true');
+    const expSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    expSvg.setAttribute('class', 'exp-constellation-beam-svg');
+    const expBeamPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    expBeamPath.setAttribute('class', 'exp-constellation-beam-path');
+    const expBeamDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    expBeamDot.setAttribute('r', '4');
+    expBeamDot.setAttribute('class', 'exp-constellation-beam-dot');
+    expSvg.append(expBeamPath, expBeamDot);
+    const expTagsLayer = document.createElement('div');
+    expTagsLayer.className = 'exp-tags-layer';
+    expOverlay.append(expSvg, expTagsLayer);
+    container.appendChild(expOverlay);
+    let lastTagSignature = '';
 
     // Subtle Atmospheric Particles
-    const starCount = 360;
+    const starCount = 320;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       starPos[i * 3] = (Math.random() - 0.5) * 24;
@@ -392,13 +374,16 @@ export function WorldCanvas({
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     const stars = new THREE.Points(
       starGeo,
-      new THREE.PointsMaterial({ color: '#92949B', size: 0.045, transparent: true, opacity: 0.55 })
+      new THREE.PointsMaterial({ color: '#92949B', size: 0.045, transparent: true, opacity: 0.5 })
     );
     scene.add(stars);
 
     // Pointer Parallax, Drag-to-Rotate & Raycasting
     const pointer = { x: 0, y: 0 };
-    const drag = { active: false, lastX: 0, lastY: 0, rotX: 0, rotY: 0, moved: false };
+    const drag = { active: false, lastX: 0, lastY: 0, rotX: 0, rotY: 0, moved: false, lab: false, exp: false };
+    const inLab = () => activeChamberRef.current === 'laboratory';
+    const inExp = () => activeChamberRef.current === 'experiments';
+    const inConn = () => activeChamberRef.current === 'connection';
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
 
@@ -407,38 +392,76 @@ export function WorldCanvas({
       drag.moved = false;
       drag.lastX = e.clientX;
       drag.lastY = e.clientY;
+      drag.lab = inLab();
+      drag.exp = inExp();
+      if (drag.lab) {
+        laboratory.beginDrag();
+        domEl.setPointerCapture?.(e.pointerId);
+      } else if (drag.exp) {
+        experiments.beginDrag();
+        domEl.setPointerCapture?.(e.pointerId);
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
-
       if (drag.active) {
         const dx = e.clientX - drag.lastX;
         const dy = e.clientY - drag.lastY;
         if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-        drag.rotY += dx * 0.008;
-        drag.rotX += dy * 0.006;
+        if (drag.lab) laboratory.dragBy(dx, dy);
+        else if (drag.exp) experiments.dragBy(dx, dy);
+        else {
+          drag.rotY += dx * 0.008;
+          drag.rotX = THREE.MathUtils.clamp(drag.rotX + dy * 0.006, -0.65, 0.65);
+        }
         drag.lastX = e.clientX;
         drag.lastY = e.clientY;
       }
+      if ((inLab() || inConn()) && e.target === domEl) hoverNdc = { x: e.clientX, y: e.clientY };
+      else if (inLab() || inConn()) hoverNdc = null;
     };
 
     const onPointerUp = (e: PointerEvent) => {
       const wasClick = drag.active && !drag.moved;
+      const wasLab = drag.lab;
+      const wasExp = drag.exp;
       drag.active = false;
+      drag.lab = false;
+      drag.exp = false;
+      if (wasLab) laboratory.endDrag();
+      if (wasExp) experiments.endDrag();
       if (!wasClick) return;
 
       ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
       ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
-      const targets = [arrivalSolid, ...techMeshes, ...projMeshes];
+      if (wasLab) {
+        const idx = laboratory.hitTest(raycaster);
+        // click a node to select (again to clear); click empty space to clear
+        const next = idx >= 0 && idx !== laboratory.selected ? idx : -1;
+        laboratory.setSelected(next);
+        if (next >= 0) callbacksRef.current.onSelectTech(next);
+        return;
+      }
+      if (inConn() && connection.group.visible) {
+        const idx = connection.hitTest(raycaster);
+        const next = idx >= 0 && idx !== stateRef.current.activeConnMilestone ? idx : -1;
+        connection.setSelected(next);
+        callbacksRef.current.onSelectConnMilestone?.(next);
+        return;
+      }
+      const targets = [
+        ...experiments.pieceMeshes,
+        ...journey.milestoneCores,
+      ];
       const hits = raycaster.intersectObjects(targets, false);
       if (hits.length > 0) {
         const data = hits[0].object.userData;
-        if (data.type === 'arrival') callbacksRef.current.onRevealMaterial();
-        if (data.type === 'tech') callbacksRef.current.onSelectTech(data.index);
-        if (data.type === 'project') callbacksRef.current.onSelectProject(data.index);
+        if (data.type === 'techNode') callbacksRef.current.onSelectTech(data.index);
+        if (data.type === 'projectPiece') callbacksRef.current.onSelectProject(data.index);
+        if (data.type === 'milestone') callbacksRef.current.onSelectJourney(data.index);
       }
     };
 
@@ -453,45 +476,181 @@ export function WorldCanvas({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      hologram.setViewport(h * renderer.getPixelRatio(), camera.fov);
+      laboratory.setViewport(h * renderer.getPixelRatio(), camera.fov);
+      laboratory.setLayout(w / h);
+      experiments.setLayout(w / h);
+      connection.setLayout(w / h);
+      gsap.killTweensOf(holoState);
+      Object.assign(holoState, resolveHoloStage(activeChamberRef.current, w / h));
     };
     window.addEventListener('resize', onResize);
 
-    // Render Loop
     let rafId = 0;
     const clock = new THREE.Clock();
     const animate = () => {
       rafId = requestAnimationFrame(animate);
+      if (document.hidden) return;
+
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
       floorMat.uniforms.uTime.value = elapsed;
       floorMat.uniforms.uCameraZ.value = camera.position.z;
-      portalMat.uniforms.uTime.value = elapsed;
 
-      if (!reducedMotion) {
-        arrivalSolid.rotation.y += dt * 0.22;
-        arrivalWire.rotation.copy(arrivalSolid.rotation);
-        gimbalOuter.rotation.z -= dt * 0.14;
-        gimbalOuter.rotation.x = Math.PI / 3 + Math.sin(elapsed * 0.25) * 0.08;
-        gimbalInner.rotation.y += dt * 0.2;
-        gimbalInner.rotation.z = -Math.PI / 4;
+      applyHolo();
+      // Gentle pointer parallax everywhere; drag-to-orbit is strongest on Arrival
+      const dragInfluence = activeChamberRef.current === 'arrival' ? 1 : 0.25;
+      const motionScale = reducedMotion ? 0 : 1;
+      hologram.group.rotation.y = THREE.MathUtils.lerp(
+        hologram.group.rotation.y,
+        (drag.rotY * dragInfluence + pointer.x * 0.28) * motionScale,
+        0.05
+      );
+      hologram.group.rotation.x = THREE.MathUtils.lerp(hologram.group.rotation.x, -pointer.y * 0.14 * motionScale, 0.05);
+      hologram.update(elapsed, dt, reducedMotion);
 
-        labCore.rotation.y += dt * 0.3;
-        connRing.rotation.y = Math.sin(elapsed * 0.3) * 0.25;
-        connInner.rotation.x = Math.cos(elapsed * 0.4) * 0.3;
-
-        projMeshes.forEach((m, i) => {
-          m.rotation.y += dt * (i === activeProjectIndex ? 0.45 : 0.18);
-        });
+      // Only show chamber exhibits near the camera so distant pieces never peek
+      // through (e.g. the Laboratory core appearing behind the Arrival hologram).
+      for (const g of [laboratory.group, experiments.group, journey.group, connection.group]) {
+        g.visible = Math.abs(camera.position.z - 6.2 - g.position.z) < 12;
       }
+      // 3D interactive rotation on IdentityCore (drag-to-orbit + subtle mouse tilt + transition spin)
+      if (!reducedMotion && holoSpinBoostRef.current > 0.001) {
+        drag.rotY += dt * holoSpinBoostRef.current;
+      }
+      hologram.group.rotation.y = THREE.MathUtils.lerp(
+        hologram.group.rotation.y,
+        drag.rotY + pointer.x * (reducedMotion ? 0 : 0.25),
+        0.07
+      );
+      hologram.group.rotation.x = THREE.MathUtils.lerp(
+        hologram.group.rotation.x,
+        drag.rotX - pointer.y * (reducedMotion ? 0 : 0.16),
+        0.07
+      );
+      hologram.update(elapsed, dt, reducedMotion);
+      laboratory.update(elapsed, dt, reducedMotion);
 
-      // Apply drag rotation to arrival & active project
-      arrivalGroup.rotation.y = THREE.MathUtils.lerp(arrivalGroup.rotation.y, drag.rotY + pointer.x * 0.22, 0.07);
-      arrivalGroup.rotation.x = THREE.MathUtils.lerp(arrivalGroup.rotation.x, drag.rotX - pointer.y * 0.14, 0.07);
+      // Laboratory hover (one raycast per frame at most) + tooltip placement
+      if (inLab() && laboratory.group.visible) {
+        let hov = -1;
+        if (hoverNdc && !(drag.active && drag.moved)) {
+          ndc.x = (hoverNdc.x / window.innerWidth) * 2 - 1;
+          ndc.y = -(hoverNdc.y / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(ndc, camera);
+          hov = laboratory.hitTest(raycaster);
+        }
+        laboratory.setHovered(hov);
+        domEl.style.cursor = drag.active && drag.moved ? 'grabbing' : hov >= 0 ? 'pointer' : 'grab';
+        const show = hov >= 0 ? hov : laboratory.selected;
+        renderTip(show);
+        if (show >= 0) {
+          const w = container.clientWidth || window.innerWidth;
+          const h = container.clientHeight || window.innerHeight;
+          const s = laboratory.nodeScreen(show, camera, w, h);
+          // place on the far side of the node, away from the core
+          const offX = s.rightOfCore ? 22 : -22;
+          tip.style.transform = `translate(${s.x + offX}px, ${s.y}px) translate(${s.rightOfCore ? '0' : '-100%'}, -50%)`;
+        }
+      } else {
+        renderTip(-1);
+        if (laboratory.hovered >= 0) laboratory.setHovered(-1);
+        if (inConn() && connection.group.visible) {
+          let connHov = -1;
+          if (hoverNdc && !(drag.active && drag.moved)) {
+            ndc.x = (hoverNdc.x / window.innerWidth) * 2 - 1;
+            ndc.y = -(hoverNdc.y / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(ndc, camera);
+            connHov = connection.hitTest(raycaster);
+          }
+          connection.setHovered(connHov);
+          domEl.style.cursor = connHov >= 0 ? 'pointer' : '';
+        } else {
+          connection.setHovered(-1);
+          domEl.style.cursor = inExp() ? (drag.active && drag.moved ? 'grabbing' : 'grab') : '';
+        }
+      }
+      experiments.update(dt, elapsed, reducedMotion);
 
-      // Subtle camera parallax
-      const targetCamX = pointer.x * (reducedMotion ? 0 : 0.45);
-      const targetCamY = 1.35 - pointer.y * (reducedMotion ? 0 : 0.22);
+      // Update Experiments 3D-to-2D overlay (annotations, dimensions, constellation beam)
+      if (inExp() && experiments.group.visible && window.innerWidth > 860) {
+        expOverlay.classList.add('is-visible');
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        const frame = experiments.projectOverlay(camera, w, h);
+
+        // Constellation beam from selected 3D object (right) to the right edge of the detail panel
+        if (frame.mode === 'constellation' && frame.selectedConstellationPoint) {
+          const panel = document.querySelector('.exp-detail-panel');
+          if (panel) {
+            const rect = panel.getBoundingClientRect();
+            const sx = frame.selectedConstellationPoint.x;
+            const sy = frame.selectedConstellationPoint.y;
+            const tx = rect.right;
+            const ty = rect.top + Math.min(82, rect.height * 0.24);
+            const midX = tx + (sx - tx) * 0.45;
+            expBeamPath.setAttribute('d', `M ${sx} ${sy} L ${midX} ${sy} L ${midX} ${ty} L ${tx} ${ty}`);
+            expBeamDot.setAttribute('cx', String(sx));
+            expBeamDot.setAttribute('cy', String(sy));
+            expSvg.style.opacity = '1';
+          } else {
+            expSvg.style.opacity = '0';
+          }
+        } else {
+          expSvg.style.opacity = '0';
+        }
+
+        // Rebuild tag DOM only when mode/labels change, then update transforms imperatively
+        const sig = `${frame.mode}|${frame.annotations.map((a) => a.label).join(',')}|${frame.dimensions.map((d) => d.label).join(',')}`;
+        if (sig !== lastTagSignature) {
+          lastTagSignature = sig;
+          expTagsLayer.innerHTML = '';
+          frame.annotations.forEach((a) => {
+            const el = document.createElement('div');
+            el.className = `exp-3d-tag is-${a.side} is-mode-${frame.mode}`;
+            el.dataset.id = a.id;
+            const title = document.createElement('strong');
+            title.textContent = a.label;
+            el.appendChild(title);
+            if (a.sublabel) {
+              const sub = document.createElement('span');
+              sub.textContent = a.sublabel;
+              el.appendChild(sub);
+            }
+            expTagsLayer.appendChild(el);
+          });
+          frame.dimensions.forEach((d) => {
+            const el = document.createElement('div');
+            el.className = 'exp-3d-dim';
+            el.dataset.id = d.id;
+            el.textContent = d.label;
+            expTagsLayer.appendChild(el);
+          });
+        }
+
+        frame.annotations.forEach((a) => {
+          const el = expTagsLayer.querySelector(`[data-id="${a.id}"]`) as HTMLElement | null;
+          if (el) {
+            const xOff = a.side === 'right' ? 14 : -14;
+            const xAlign = a.side === 'right' ? '0%' : '-100%';
+            el.style.transform = `translate(${a.x + xOff}px, ${a.y}px) translate(${xAlign}, -50%)`;
+          }
+        });
+        frame.dimensions.forEach((d) => {
+          const el = expTagsLayer.querySelector(`[data-id="${d.id}"]`) as HTMLElement | null;
+          if (el) {
+            el.style.transform = `translate(${d.x}px, ${d.y}px) translate(-50%, -50%)`;
+          }
+        });
+      } else {
+        expOverlay.classList.remove('is-visible');
+      }
+      journey.update(elapsed, stateRef.current.activeJourneyIndex, reducedMotion);
+      connection.update(elapsed, dt, stateRef.current.activeChannelIndex, reducedMotion);
+
+      const targetCamX = pointer.x * (reducedMotion ? 0 : 0.42);
+      const targetCamY = 1.35 - pointer.y * (reducedMotion ? 0 : 0.2);
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.05);
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.05);
       camera.lookAt(lookTargetRef.current);
@@ -506,6 +665,18 @@ export function WorldCanvas({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('resize', onResize);
+      galleryEnv.dispose();
+      experiments.dispose();
+      gsap.killTweensOf(holoState);
+      hologram.dispose();
+      laboratory.dispose();
+      connection.dispose();
+      tip.remove();
+      expOverlay.remove();
+      bordeauxColor.dispose();
+      bordeauxNormal.dispose();
+      bordeauxRough.dispose();
+      bordeauxMetal.dispose();
       envTex.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -513,85 +684,142 @@ export function WorldCanvas({
     };
   }, [reducedMotion]);
 
-  // GSAP Camera Choreography on Chamber Change
+  // GSAP Camera & Hologram Choreography on Chamber Change
   useEffect(() => {
     const camera = cameraRef.current;
     if (!camera) return;
+    const prevChamber = prevChamberRef.current;
+    prevChamberRef.current = activeChamber;
+
     const chamber = CHAMBERS.find((c) => c.id === activeChamber) || CHAMBERS[0];
+    if (activeChamber === 'connection' && startConnRevealRef.current) {
+      startConnRevealRef.current(reducedMotion, callbacksRef.current.onConnMilestoneRevealed);
+    }
     const targetZ = chamber.z + 6.2;
     const lookZ = chamber.z - 4.0;
+    const aspect = window.innerWidth / window.innerHeight;
+    const holoTarget = resolveHoloStage(activeChamber, aspect);
+
+    // Cancel any active Arrival<->Identity timeline or tweens so repeated inputs never collide
+    if (transitionTlRef.current) {
+      transitionTlRef.current.kill();
+      transitionTlRef.current = null;
+    }
+    gsap.killTweensOf(camera.position);
+    gsap.killTweensOf(lookTargetRef.current);
+    gsap.killTweensOf(holoStateRef.current);
+    gsap.killTweensOf(holoSpinBoostRef);
 
     if (reducedMotion) {
+      holoSpinBoostRef.current = 0;
       camera.position.z = targetZ;
       lookTargetRef.current.set(0, 0.45, lookZ);
+      Object.assign(holoStateRef.current, holoTarget);
       return;
     }
 
-    gsap.to(camera.position, {
-      z: targetZ,
-      duration: 1.25,
-      ease: 'power3.inOut',
-    });
-    gsap.to(lookTargetRef.current, {
-      z: lookZ,
-      duration: 1.25,
-      ease: 'power3.inOut',
+    // Special Cinematic Transition: Page 1 (Arrival) -> Page 2 (Identity)
+    if (prevChamber === 'arrival' && activeChamber === 'identity') {
+      const midScale = holoTarget.scale * 1.06;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          holoSpinBoostRef.current = 0;
+          transitionTlRef.current = null;
+        },
+      });
+      transitionTlRef.current = tl;
+
+      tl.to(camera.position, { z: targetZ, duration: 1.75, ease: 'power3.inOut' }, 0)
+        .to(lookTargetRef.current, { z: lookZ, duration: 1.75, ease: 'power3.inOut' }, 0)
+        .to(
+          holoStateRef.current,
+          {
+            x: holoTarget.x,
+            y: holoTarget.y + 0.04,
+            z: holoTarget.z + 1.5,
+            scale: midScale,
+            opacity: Math.min(1, holoTarget.opacity + 0.24),
+            glow: Math.min(1, holoTarget.glow + 0.3),
+            duration: 1.1,
+            ease: 'power2.inOut',
+          },
+          0.08
+        )
+        .to(holoSpinBoostRef, { current: 0.45, duration: 0.55, ease: 'power2.out' }, 0.15)
+        .to(
+          holoStateRef.current,
+          {
+            ...holoTarget,
+            duration: 0.75,
+            ease: 'power2.out',
+          },
+          1.18
+        )
+        .to(holoSpinBoostRef, { current: 0, duration: 0.7, ease: 'power2.out' }, 1.15);
+      return;
+    }
+
+    // Smooth Reverse Transition: Page 2 (Identity) -> Page 1 (Arrival)
+    if (prevChamber === 'identity' && activeChamber === 'arrival') {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          holoSpinBoostRef.current = 0;
+          transitionTlRef.current = null;
+        },
+      });
+      transitionTlRef.current = tl;
+
+      tl.to(camera.position, { z: targetZ, duration: 1.45, ease: 'power3.inOut' }, 0)
+        .to(lookTargetRef.current, { z: lookZ, duration: 1.45, ease: 'power3.inOut' }, 0)
+        .to(holoStateRef.current, { ...holoTarget, duration: 1.55, ease: 'power2.inOut' }, 0);
+      return;
+    }
+
+    // Standard choreography for all other chamber transitions
+    holoSpinBoostRef.current = 0;
+    gsap.to(camera.position, { z: targetZ, duration: 1.25, ease: 'power3.inOut' });
+    gsap.to(lookTargetRef.current, { z: lookZ, duration: 1.25, ease: 'power3.inOut' });
+    gsap.to(holoStateRef.current, {
+      ...holoTarget,
+      duration: 1.6,
+      ease: 'power2.inOut',
+      overwrite: 'auto',
     });
   }, [activeChamber, reducedMotion]);
 
-  // Sketch-to-Material Shader/Opacity Transition on Arrival Monolith
+  // Sync selected Laboratory node with 3D network
   useEffect(() => {
-    if (!arrivalSolidRef.current || !arrivalWireRef.current) return;
-    const solidMat = arrivalSolidRef.current.material as THREE.MeshPhysicalMaterial;
-    const wireMat = arrivalWireRef.current.material as THREE.MeshBasicMaterial;
-    gsap.to(solidMat, { opacity: materialRevealed ? 1 : 0.16, duration: 0.9, ease: 'power2.out' });
-    gsap.to(wireMat, { opacity: materialRevealed ? 0.08 : 0.52, duration: 0.9, ease: 'power2.out' });
-  }, [materialRevealed]);
-
-  // Reposition Project Artifacts Smoothly when Active Project Changes
-  useEffect(() => {
-    projectMeshesRef.current.forEach((mesh, idx) => {
-      const offset = idx - activeProjectIndex;
-      gsap.to(mesh.position, {
-        x: 1.4 + offset * 3.4,
-        z: -Math.abs(offset) * 1.4,
-        duration: 0.75,
-        ease: 'power3.out',
-      });
-      gsap.to(mesh.scale, {
-        x: idx === activeProjectIndex ? 1.15 : 0.65,
-        y: idx === activeProjectIndex ? 1.15 : 0.65,
-        z: idx === activeProjectIndex ? 1.15 : 0.65,
-        duration: 0.6,
-        ease: 'power2.out',
-      });
-    });
-
-    if (portalMatRef.current) {
-      const proj = projects[activeProjectIndex];
-      const accentHex =
-        proj?.category === 'AI systems'
-          ? '#85283B'
-          : proj?.category === 'Applications'
-            ? '#2B4870'
-            : '#92949B';
-      portalMatRef.current.uniforms.uAccent.value.set(accentHex);
-    }
-  }, [activeProjectIndex]);
-
-  // Highlight Active Tech Node
-  useEffect(() => {
-    techNodesRef.current.forEach((node, idx) => {
-      const isSelected = idx === activeTechIndex;
-      gsap.to(node.scale, {
-        x: isSelected ? 1.45 : 0.9,
-        y: isSelected ? 1.45 : 0.9,
-        z: isSelected ? 1.45 : 0.9,
-        duration: 0.45,
-        ease: 'power2.out',
-      });
-    });
+    // When activeTechIndex changes from HUD (e.g. close button), keep 3D selection synced
+    if (setLabSelectedRef.current) setLabSelectedRef.current(activeTechIndex);
   }, [activeTechIndex]);
+  useEffect(() => {
+    if (triggerAssemblyRef.current) {
+      triggerAssemblyRef.current(
+        activeProjectIndex,
+        reducedMotion,
+        callbacksRef.current.onProjectAssembled
+      );
+    }
+  }, [activeProjectIndex, reducedMotion]);
+
+  // Sync Experiments visualization mode
+  useEffect(() => {
+    if (setExpModeRef.current) {
+      setExpModeRef.current(experimentMode, reducedMotion);
+    }
+  }, [experimentMode, reducedMotion]);
+
+  // Sync selected Living Journey Map milestone with 3D spline
+  useEffect(() => {
+    if (setConnSelectedRef.current) setConnSelectedRef.current(activeConnMilestone);
+  }, [activeConnMilestone]);
+
+  // Sync Experiments Architecture explode/assemble state
+  useEffect(() => {
+    if (setExpExplodedRef.current) {
+      setExpExplodedRef.current(experimentExploded);
+    }
+  }, [experimentExploded]);
 
   return <div ref={containerRef} className="world-canvas" />;
 }

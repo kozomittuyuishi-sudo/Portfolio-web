@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Identity Core — Standalone Prototype</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: ui-monospace, Consolas, monospace; }
+      #stage { position: fixed; inset: 0; }
+      .panel { position: fixed; left: 16px; top: 16px; color: #9fdcff; font-size: 12px; letter-spacing: .08em; background: rgba(0,0,0,.45); border: 1px solid rgba(120,200,255,.25); padding: 10px 12px; border-radius: 6px; }
+      .panel h1 { font-size: 12px; margin: 0 0 8px; font-weight: 600; }
+      .panel button { background: transparent; color: inherit; border: 1px solid rgba(120,200,255,.4); padding: 4px 8px; margin: 2px; cursor: pointer; font: inherit; border-radius: 4px; }
+      .panel button[aria-pressed="true"] { background: rgba(120,200,255,.2); }
+      #fps { margin-top: 6px; opacity: .7; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div class="panel">
+      <h1>IDENTITY CORE · PROTOTYPE</h1>
+      <div>
+        <button data-mode="cycle" aria-pressed="true">Cycle</button>
+        <button data-mode="blue" aria-pressed="false">Blue</button>
+        <button data-mode="red" aria-pressed="false">Red</button>
+        <button id="bloom" aria-pressed="true">Bloom</button>
+      </div>
+      <div id="fps">— fps</div>
+    </div>
+    <script type="module" src="/src/prototype/identityCorePrototype.ts"></script>
+  </body>
+</html>

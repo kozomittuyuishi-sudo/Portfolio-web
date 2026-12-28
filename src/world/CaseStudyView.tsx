@@ -122,7 +122,7 @@ export function CaseStudyView() {
             <ArrowLeft size={14} /> Back to 3D Exhibition
           </Link>
           <span className="hud-eyebrow">
-            EXHIBIT {String(idx + 1).padStart(2, '0')} / 08
+            EXHIBIT {String(idx + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
           </span>
         </div>
 
@@ -140,6 +140,18 @@ export function CaseStudyView() {
                 <span key={t}>{t}</span>
               ))}
             </div>
+            {project.repo && (
+              <div style={{ marginTop: 20 }}>
+                <a
+                  className="btn-bordeaux"
+                  href={project.repo}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View GitHub Repository <ArrowRight size={14} />
+                </a>
+              </div>
+            )}
           </div>
 
           <div className="case-artifact" ref={stageRef} aria-label={`3D artifact for ${project.name}`} />

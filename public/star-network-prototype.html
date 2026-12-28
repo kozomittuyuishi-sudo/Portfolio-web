@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Central Core & 8-Spoke Star Topology — Prototype</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #090A0E;
+        color: #E5E0DC;
+        font-family: 'DM Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+      canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+      canvas:active { cursor: grabbing; }
+      .hud {
+        position: fixed;
+        top: 18px;
+        left: 18px;
+        padding: 14px 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(146, 148, 155, 0.22);
+        background: rgba(9, 10, 14, 0.82);
+        backdrop-filter: blur(12px);
+        font-size: 11px;
+        line-height: 1.6;
+        letter-spacing: 0.08em;
+        pointer-events: none;
+      }
+      .hud strong { display: block; color: #E5E0DC; font-size: 12px; margin-bottom: 4px; }
+      .hud span { color: #92949B; display: block; }
+      .hud b { color: #85283B; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div class="hud">
+      <strong>STAR TOPOLOGY · 8-SPOKE RADIAL PROTOTYPE</strong>
+      <span id="stats">Validating topology...</span>
+      <span>DRAG TO ORBIT · ZERO NODE-TO-NODE EDGES</span>
+    </div>
+
+    <script type="module">
+      import * as THREE from '/node_modules/three/build/three.module.js';
+
+      // Exact 8-Spoke Radial Star Topology (1 Core + 8 Satellites at 45° intervals)
+      const SATELLITES = [
+        { name: 'Python', zDepth: 0.25 },
+        { name: 'TypeScript', zDepth: -0.22 },
+        { name: 'React', zDepth: 0.18 },
+        { name: 'Node.js', zDepth: -0.28 },
+        { name: 'Flask', zDepth: 0.24 },
+        { name: 'Spring Boot', zDepth: -0.18 },
+        { name: 'PostgreSQL', zDepth: 0.2 },
+        { name: 'LLM Integration', zDepth: -0.24 },
+      ];
+
+      const CORE_ORIGIN = new THREE.Vector3(0, 0, 0);
+      const RADIUS = 2.25;
+
+      const satellitePositions = SATELLITES.map((sat, idx) => {
+        // Start at 12 o'clock (Math.PI / 2) and step clockwise by 45°
+        const angle = Math.PI / 2 - (idx / SATELLITES.length) * Math.PI * 2;
+        return new THREE.Vector3(
+          Math.cos(angle) * RADIUS,
+          Math.sin(angle) * RADIUS,
+          sat.zDepth
+        );
+      });
+
+      const starEdges = satellitePositions.map((pos, i) => ({
+        from: CORE_ORIGIN,
+        to: pos,
+        satelliteIndex: i,
+        seed: (i + 1) / (SATELLITES.length + 1),
+      }));
+
+      const allValid =
+        starEdges.length === 8 && starEdges.every((e) => e.from.equals(CORE_ORIGIN));
+      document.getElementById('stats').innerHTML =
+        `CORE: <b>1</b> · SATELLITES: <b>${SATELLITES.length}</b> · ` +
+        `DIRECT SPOKES: <b>${starEdges.length}</b> · NODE-TO-NODE: <b>0</b> · VALID: <b>${allValid}</b>`;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      document.body.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#090A0E');
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 40);
+      camera.position.set(0, 0, 7.2);
+
+      scene.add(new THREE.AmbientLight('#142238', 0.6));
+      const keyLight = new THREE.DirectionalLight('#E5E0DC', 1.8);
+      keyLight.position.set(3, 5, 5);
+      scene.add(keyLight);
+
+      const corePointLight = new THREE.PointLight('#85283B', 10, 12, 1.5);
+      scene.add(corePointLight);
+
+      const networkGroup = new THREE.Group();
+      scene.add(networkGroup);
+
+      // Translucent Central Energy Core
+      const coreOuter = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46, 48, 48),
+        new THREE.MeshPhysicalMaterial({
+          color: '#521522',
+          emissive: '#85283B',
+          emissiveIntensity: 0.9,
+          roughness: 0.15,
+          metalness: 0.25,
+          clearcoat: 1.0,
+          transparent: true,
+          opacity: 0.72,
+        })
+      );
+      const coreInner = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 32, 32),
+        new THREE.MeshBasicMaterial({ color: '#E5E0DC', transparent: true, opacity: 0.92 })
+      );
+      networkGroup.add(coreOuter, coreInner);
+
+      // Straight Direct Core-to-Node Spokes (BufferGeometry + GLSL Signal Pulses)
+      const FIL_VERT = `
+        attribute float aT;
+        attribute float aSeed;
+        varying float vT;
+        varying float vSeed;
+        void main() {
+          vT = aT;
+          vSeed = aSeed;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `;
+      const FIL_FRAG = `
+        uniform float uTime;
+        varying float vT;
+        varying float vSeed;
+        void main() {
+          float speed = 0.34 + vSeed * 0.12;
+          float head = fract(uTime * speed + vSeed * 4.0);
+          float d = vT - head;
+          float pulse = exp(-pow(d * 14.0, 2.0));
+          float tail = smoothstep(-0.22, 0.0, d) * step(d, 0.0) * 0.25;
+          vec3 baseCol = vec3(0.52, 0.157, 0.231); // #85283B
+          vec3 hotCol = vec3(0.898, 0.878, 0.863); // #E5E0DC
+          vec3 col = mix(baseCol, hotCol, pulse * 0.85);
+          float alpha = 0.32 + (pulse + tail) * 0.68;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+        }
+      `;
+
+      const positions = [];
+      const tAttr = [];
+      const seedAttr = [];
+      const SEGMENTS = 16;
+
+      starEdges.forEach((edge) => {
+        const start = edge.to.clone().normalize().multiplyScalar(0.32);
+        for (let k = 0; k < SEGMENTS; k++) {
+          const t0 = k / SEGMENTS;
+          const t1 = (k + 1) / SEGMENTS;
+          const p0 = new THREE.Vector3().lerpVectors(start, edge.to, t0);
+          const p1 = new THREE.Vector3().lerpVectors(start, edge.to, t1);
+          positions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
+          tAttr.push(t0, t1);
+          seedAttr.push(edge.seed, edge.seed);
+        }
+      });
+
+      const filGeo = new THREE.BufferGeometry();
+      filGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      filGeo.setAttribute('aT', new THREE.Float32BufferAttribute(tAttr, 1));
+      filGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seedAttr, 1));
+
+      const filMat = new THREE.ShaderMaterial({
+        vertexShader: FIL_VERT,
+        fragmentShader: FIL_FRAG,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uTime: { value: 0 } },
+      });
+      networkGroup.add(new THREE.LineSegments(filGeo, filMat));
+
+      // 8 Independent Satellite Spheres
+      const satGeo = new THREE.SphereGeometry(0.18, 32, 32);
+      const satelliteMeshes = satellitePositions.map((pos) => {
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: '#17191F',
+          emissive: '#521522',
+          emissiveIntensity: 0.55,
+          metalness: 0.72,
+          roughness: 0.24,
+          clearcoat: 0.6,
+        });
+        const mesh = new THREE.Mesh(satGeo, mat);
+        mesh.position.copy(pos);
+        networkGroup.add(mesh);
+        return mesh;
+      });
+
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      let rotY = 0.14;
+      let rotX = -0.06;
+      const pointer = { x: 0, y: 0 };
+
+      window.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener('pointermove', (e) => {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+        if (!dragging) return;
+        rotY += (e.clientX - lastX) * 0.007;
+        rotX = THREE.MathUtils.clamp(rotX + (e.clientY - lastY) * 0.005, -0.75, 0.75);
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => (dragging = false));
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const elapsed = clock.elapsedTime;
+        filMat.uniforms.uTime.value = elapsed;
+
+        const corePulse = 0.5 + 0.5 * Math.sin(elapsed * 2.2);
+        coreOuter.scale.setScalar(1 + corePulse * 0.05);
+        coreInner.scale.setScalar(1 + corePulse * 0.1);
+        corePointLight.intensity = 9 + corePulse * 2.5;
+
+        networkGroup.rotation.y = THREE.MathUtils.lerp(networkGroup.rotation.y, rotY + pointer.x * 0.15, 0.08);
+        networkGroup.rotation.x = THREE.MathUtils.lerp(networkGroup.rotation.x, rotX - pointer.y * 0.1, 0.08);
+
+        starEdges.forEach((edge, i) => {
+          const speed = 0.34 + edge.seed * 0.12;
+          const head = (elapsed * speed + edge.seed * 4.0) % 1;
+          const activation = head > 0.86 ? 1 - Math.abs(head - 0.93) / 0.07 : 0;
+          const mesh = satelliteMeshes[i];
+          mesh.material.emissiveIntensity = THREE.MathUtils.lerp(mesh.material.emissiveIntensity, 0.45 + activation * 1.6, 0.18);
+          mesh.scale.setScalar(1 + activation * 0.25);
+        });
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    </script>
+  </body>
+</html>

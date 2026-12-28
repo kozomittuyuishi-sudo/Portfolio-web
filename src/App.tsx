@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import { CHAMBERS, WorldCanvas, type ChamberId } from './world/WorldCanvas';
+import { type ExperimentMode } from './world/chambers/ExperimentsConstellation';
 import { WorldHUD } from './world/WorldHUD';
 import { CaseStudyView } from './world/CaseStudyView';
 
@@ -9,8 +10,19 @@ function WorldExperience() {
   const reducedMotion = Boolean(useReducedMotion());
   const [activeChamber, setActiveChamber] = useState<ChamberId>('arrival');
   const [activeProjectIndex, setActiveProjectIndex] = useState(0);
-  const [activeTechIndex, setActiveTechIndex] = useState(0);
-  const [materialRevealed, setMaterialRevealed] = useState(true);
+  const [experimentMode, setExperimentMode] = useState<ExperimentMode>('architecture');
+  const [experimentExploded, setExperimentExploded] = useState(true);
+  const [activeTechIndex, setActiveTechIndex] = useState(-1);
+  const [activeJourneyIndex, setActiveJourneyIndex] = useState(0);
+  const [activeChannelIndex, setActiveChannelIndex] = useState(0);
+  const [connRevealedCount, setConnRevealedCount] = useState(0);
+  const [activeConnMilestone, setActiveConnMilestone] = useState(-1);
+
+  useEffect(() => {
+    if (activeChamber === 'connection') {
+      setActiveConnMilestone(-1);
+    }
+  }, [activeChamber]);
 
   const wheelLockRef = useRef(0);
   const touchStartYRef = useRef<number | null>(null);
@@ -23,16 +35,18 @@ function WorldExperience() {
     });
   }, []);
 
-  // Scroll Wheel Choreography
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest('.chamber-panel')) {
-        const panel = target.closest('.chamber-panel') as HTMLElement;
-        const canScroll = panel.scrollHeight > panel.clientHeight + 2;
+      const scrollable = target?.closest(
+        '.chamber-panel, .journey-chamber-shell, .exp-index-shell, .exp-rows-col, .exp-detail-panel'
+      ) as HTMLElement | null;
+      if (scrollable) {
+        const canScroll = scrollable.scrollHeight > scrollable.clientHeight + 2;
         if (canScroll) {
-          const atTop = panel.scrollTop <= 1 && e.deltaY < 0;
-          const atBottom = panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 1 && e.deltaY > 0;
+          const atTop = scrollable.scrollTop <= 1 && e.deltaY < 0;
+          const atBottom =
+            scrollable.scrollTop + scrollable.clientHeight >= scrollable.scrollHeight - 1 && e.deltaY > 0;
           if (!atTop && !atBottom) return;
         }
       }
@@ -47,7 +61,6 @@ function WorldExperience() {
     return () => window.removeEventListener('wheel', onWheel);
   }, [stepChamber]);
 
-  // Touch Swipe Choreography
   useEffect(() => {
     const onTouchStart = (e: TouchEvent) => {
       touchStartYRef.current = e.touches[0]?.clientY ?? null;
@@ -68,7 +81,6 @@ function WorldExperience() {
     };
   }, [stepChamber]);
 
-  // Keyboard Accessibility (ArrowUp/Down, 1-6)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
@@ -91,22 +103,37 @@ function WorldExperience() {
       <WorldCanvas
         activeChamber={activeChamber}
         activeProjectIndex={activeProjectIndex}
+        experimentMode={experimentMode}
+        experimentExploded={experimentExploded}
         activeTechIndex={activeTechIndex}
-        materialRevealed={materialRevealed}
+        activeJourneyIndex={activeJourneyIndex}
+        activeChannelIndex={activeChannelIndex}
+        activeConnMilestone={activeConnMilestone}
         reducedMotion={reducedMotion}
-        onSelectProject={(idx) => setActiveProjectIndex(idx)}
-        onSelectTech={(idx) => setActiveTechIndex(idx)}
-        onRevealMaterial={() => setMaterialRevealed((v) => !v)}
+        onSelectProject={setActiveProjectIndex}
+        onSelectTech={setActiveTechIndex}
+        onSelectJourney={setActiveJourneyIndex}
+        onConnMilestoneRevealed={setConnRevealedCount}
+        onSelectConnMilestone={setActiveConnMilestone}
       />
       <WorldHUD
         activeChamber={activeChamber}
-        onSelectChamber={(id) => setActiveChamber(id)}
+        onSelectChamber={setActiveChamber}
         activeProjectIndex={activeProjectIndex}
-        onSelectProject={(idx) => setActiveProjectIndex(idx)}
+        onSelectProject={setActiveProjectIndex}
+        experimentMode={experimentMode}
+        onSelectExperimentMode={setExperimentMode}
+        experimentExploded={experimentExploded}
+        onToggleExperimentExploded={() => setExperimentExploded((v) => !v)}
         activeTechIndex={activeTechIndex}
-        onSelectTech={(idx) => setActiveTechIndex(idx)}
-        materialRevealed={materialRevealed}
-        onToggleMaterial={() => setMaterialRevealed((v) => !v)}
+        onSelectTech={setActiveTechIndex}
+        activeJourneyIndex={activeJourneyIndex}
+        onSelectJourney={setActiveJourneyIndex}
+        activeChannelIndex={activeChannelIndex}
+        onSelectChannel={setActiveChannelIndex}
+        connRevealedCount={connRevealedCount}
+        activeConnMilestone={activeConnMilestone}
+        onSelectConnMilestone={setActiveConnMilestone}
       />
     </div>
   );
