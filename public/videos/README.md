@@ -1,1 +1,1 @@
-Place an approved, optimized, muted architectural loop here as hero-background.mp4. No video asset was present when this portfolio was updated. Enable its URL in src/data/heroMedia.ts after adding the file.
+The remastered portfolio intentionally does not use a background video or wallpaper. Keep this directory empty unless a future page-specific video asset is explicitly approved.

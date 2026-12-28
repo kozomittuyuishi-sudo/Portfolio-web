@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metal 058 A — Dark Bordeaux Metallic Preview</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#101214;color:#b8b5ac;font-family:'DM Mono',monospace,monospace;font-size:11px;overflow:hidden}
+  #ui{position:fixed;top:0;left:0;right:0;z-index:10;background:rgba(16,18,20,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(146,153,149,.14);padding:14px 24px;display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+  #ui h1{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#e2ded2;white-space:nowrap}
+  #ui span{color:#929995;letter-spacing:.08em}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid rgba(146,153,149,.18);cursor:pointer;letter-spacing:.06em;text-transform:uppercase;transition:all .18s;white-space:nowrap}
+  .pill:hover,.pill.active{border-color:#702033;color:#e2ded2}
+  .pill.active{background:#351018}
+  #canvas-wrap{position:fixed;inset:0;top:48px}
+  canvas{display:block;width:100%!important;height:100%!important}
+  #status{position:fixed;bottom:16px;left:24px;font-size:9px;letter-spacing:.12em;color:#555;z-index:10}
+  #status b{color:#702033}
+  #swatch-row{position:fixed;bottom:16px;right:24px;display:flex;gap:10px;z-index:10;align-items:center}
+  .swatch{width:20px;height:20px;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+  .swatch-label{font-size:9px;letter-spacing:.08em;color:#666;margin-right:4px}
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <h1>Metal 058 A — Dark Bordeaux</h1>
+  <span>|</span>
+  <div class="pill active" data-view="bordeaux" onclick="setVariant('bordeaux',this)">Bordeaux</div>
+  <div class="pill" data-view="original" onclick="setVariant('original',this)">Original</div>
+  <span>|</span>
+  <div class="pill active" data-light="key" onclick="toggleLight('key',this)">Key</div>
+  <div class="pill" data-light="fill" onclick="toggleLight('fill',this)">Fill</div>
+  <div class="pill" data-light="rim" onclick="toggleLight('rim',this)">Rim</div>
+  <span>|</span>
+  <span id="fps-counter">— fps</span>
+</div>
+
+<div id="canvas-wrap">
+  <canvas id="c"></canvas>
+</div>
+
+<div id="status">
+  <b>MeshStandardMaterial</b> &nbsp;·&nbsp;
+  base colour <b id="s-color">loading…</b> &nbsp;·&nbsp;
+  normal <b id="s-normal">—</b> &nbsp;·&nbsp;
+  roughness <b id="s-rough">—</b> &nbsp;·&nbsp;
+  metalness <b id="s-metal">—</b>
+</div>
+
+<div id="swatch-row">
+  <span class="swatch-label">palette</span>
+  <span class="swatch" style="background:#351018" title="#351018 dark"></span>
+  <span class="swatch" style="background:#521522" title="#521522 signature"></span>
+  <span class="swatch" style="background:#702033" title="#702033 highlight"></span>
+</div>
+
+<!-- Three.js r165 from CDN (no bundler required) -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ── scene ─────────────────────────────────────────────────────────── */
+const W = window.innerWidth, H = window.innerHeight - 48;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101214);
+
+const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
+camera.position.set(0, 0, 3.2);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 1.5;
+controls.maxDistance = 8;
+
+/* ── lights ─────────────────────────────────────────────────────────── */
+const keyLight  = new THREE.DirectionalLight(0xfff8f0, 3.2);
+keyLight.position.set(3, 4, 3);
+
+const fillLight = new THREE.DirectionalLight(0xc8c0d8, 0.6);
+fillLight.position.set(-3, 1, 1);
+
+const rimLight  = new THREE.DirectionalLight(0x702033, 1.4);
+rimLight.position.set(0, -2, -3);
+
+scene.add(keyLight, fillLight, rimLight);
+scene.add(new THREE.AmbientLight(0x101214, 0.4));
+
+const lights = { key: keyLight, fill: fillLight, rim: rimLight };
+
+/* ── geometry ───────────────────────────────────────────────────────── */
+const geo = new THREE.TorusKnotGeometry(0.72, 0.28, 180, 48);
+const plane = new THREE.PlaneGeometry(3.2, 3.2, 1, 1);
+
+/* ── texture loading ────────────────────────────────────────────────── */
+const loader = new THREE.TextureLoader();
+const BASE = './';
+
+function loadTex(path, colorSpace) {
+  const t = loader.load(path);
+  if (colorSpace) t.colorSpace = colorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return t;
+}
+
+const texBordeaux  = loadTex(BASE + 'bordeaux-color-2k.jpg',           THREE.SRGBColorSpace);
+const texOriginal  = loadTex(BASE + 'metal-058-original-color-2k.jpg', THREE.SRGBColorSpace);
+const texNormal    = loadTex(BASE + 'metal-058-normal-gl-2k.jpg');
+const texRoughness = loadTex(BASE + 'metal-058-roughness-2k.jpg');
+const texMetalness = loadTex(BASE + 'metal-058-metalness-2k.jpg');
+
+/* ── material ───────────────────────────────────────────────────────── */
+const mat = new THREE.MeshStandardMaterial({
+  map:          texBordeaux,
+  normalMap:    texNormal,
+  normalMapType: THREE.TangentSpaceNormalMap,
+  roughnessMap: texRoughness,
+  metalnessMap: texMetalness,
+  roughness:    1.0,  // driven entirely by the map
+  metalness:    1.0,  // driven entirely by the map
+  envMapIntensity: 0.4,
+});
+
+/* ── objects ─────────────────────────────────────────────────────────── */
+const torusKnot = new THREE.Mesh(geo, mat);
+const flatPlane  = new THREE.Mesh(plane, mat.clone());
+flatPlane.visible = false;
+scene.add(torusKnot, flatPlane);
+
+/* ── UI callbacks ─────────────────────────────────────────────────────── */
+let currentColor = 'bordeaux';
+
+window.setVariant = function(v, el) {
+  document.querySelectorAll('[data-view]').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  currentColor = v;
+  mat.map = (v === 'bordeaux') ? texBordeaux : texOriginal;
+  flatPlane.material.map = mat.map;
+  mat.needsUpdate = true;
+  flatPlane.material.needsUpdate = true;
+  document.getElementById('s-color').textContent = (v === 'bordeaux') ? 'bordeaux-color-2k' : 'original-color-2k';
+};
+
+window.toggleLight = function(name, el) {
+  el.classList.toggle('active');
+  lights[name].visible = !lights[name].visible;
+};
+
+/* ── status bar ──────────────────────────────────────────────────────── */
+document.getElementById('s-color').textContent   = 'bordeaux-color-2k';
+document.getElementById('s-normal').textContent  = 'normal-gl-2k';
+document.getElementById('s-rough').textContent   = 'roughness-2k';
+document.getElementById('s-metal').textContent   = 'metalness-2k';
+
+/* ── render loop ─────────────────────────────────────────────────────── */
+let last = performance.now(), frames = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  torusKnot.rotation.y += 0.004;
+  torusKnot.rotation.x += 0.001;
+  controls.update();
+  renderer.render(scene, camera);
+  frames++;
+  if (now - last >= 1000) {
+    document.getElementById('fps-counter').textContent = frames + ' fps';
+    frames = 0; last = now;
+  }
+}
+animate(performance.now());
+
+/* ── resize ──────────────────────────────────────────────────────────── */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight - 48;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>
